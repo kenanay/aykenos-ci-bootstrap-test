@@ -1,0 +1,21 @@
+name: ci-freeze
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report SHA
+        run: echo "sha=${GITHUB_SHA} ref=${GITHUB_REF} event=${GITHUB_EVENT_NAME}"
+      - name: Gate (fails if FAIL marker present)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/FAIL?ref=${GITHUB_SHA}")
+          if [ "$code" = "200" ]; then echo "FAIL marker present"; exit 1; fi
+          echo "PASS"
